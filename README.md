@@ -22,8 +22,8 @@
 
 ---
 
-## البناء السحابي المباشر عبر GitHub Actions (بدون تثبيت Unity)
-راجع الدليل الكامل: **[دليل البناء السحابي لتطبيق Android 64-bit](Docs/GITHUB_ACTIONS_ANDROID_BUILD.md)** لتشغيل Workflow البناء وتحميل ملف `APK` أو `AAB` (64-bit ARM64 / Android 8.0+) مباشرة من تبويب **Actions**.
+## البناء السحابي والنشر المباشر في GitHub Releases (بدون تثبيت Unity)
+راجع الدليل الكامل: **[دليل البناء السحابي لتطبيق Android 64-bit](Docs/GITHUB_ACTIONS_ANDROID_BUILD.md)** لتشغيل Workflow البناء ونشر ملف **`APK`** القابل للتثبيت (64-bit ARM64 / Android 8.0+) تلقائياً في صفحة **Releases** بالمستودع (تعمل اللعبة حالياً بالحفظ المحلي الكامل بدون إنترنت).
 
 ---
 

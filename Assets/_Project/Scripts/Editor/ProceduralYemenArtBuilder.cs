@@ -263,17 +263,60 @@ namespace YemenTactical.Editor
             fpsArms.transform.SetParent(cameraPivot);
             fpsArms.transform.localPosition = new Vector3(0.24f, -0.22f, 0.48f);
 
-            // Stylized rifle silhouette + Jambiya side accent
-            var receiver = CreateStyledBox("RifleReceiver", fpsArms.transform, Vector3.zero, new Vector3(0.08f, 0.11f, 0.56f), mats.Gunmetal, "Untagged");
-            Object.DestroyImmediate(receiver.GetComponent<Collider>());
-            var barrel = CreateStyledBox("RifleBarrel", fpsArms.transform, new Vector3(0f, 0.02f, 0.40f), new Vector3(0.035f, 0.035f, 0.34f), mats.Gunmetal, "Untagged");
-            Object.DestroyImmediate(barrel.GetComponent<Collider>());
-            var handguard = CreateStyledBox("WoodHandguard", fpsArms.transform, new Vector3(0f, -0.01f, 0.18f), new Vector3(0.065f, 0.075f, 0.22f), mats.CrateWood, "Untagged");
-            Object.DestroyImmediate(handguard.GetComponent<Collider>());
-            var trim = CreateStyledBox("HeritageGoldInlay", fpsArms.transform, new Vector3(0f, 0.06f, 0.04f), new Vector3(0.05f, 0.015f, 0.14f), mats.JambiyaGold, "Untagged");
-            Object.DestroyImmediate(trim.GetComponent<Collider>());
+            // 1. Assault Rifle / Primary silhouette
+            var rifleRoot = new GameObject("Model_Rifle");
+            rifleRoot.transform.SetParent(fpsArms.transform, false);
+            StripCol(CreateStyledBox("RifleReceiver", rifleRoot.transform, Vector3.zero, new Vector3(0.08f, 0.11f, 0.56f), mats.Gunmetal, "Untagged"));
+            StripCol(CreateStyledBox("RifleBarrel", rifleRoot.transform, new Vector3(0f, 0.02f, 0.40f), new Vector3(0.035f, 0.035f, 0.34f), mats.Gunmetal, "Untagged"));
+            StripCol(CreateStyledBox("WoodHandguard", rifleRoot.transform, new Vector3(0f, -0.01f, 0.18f), new Vector3(0.065f, 0.075f, 0.22f), mats.CrateWood, "Untagged"));
+            StripCol(CreateStyledBox("HeritageGoldInlay", rifleRoot.transform, new Vector3(0f, 0.06f, 0.04f), new Vector3(0.05f, 0.015f, 0.14f), mats.JambiyaGold, "Untagged"));
+
+            // 2. Tactical 9mm Pistol silhouette
+            var pistolRoot = new GameObject("Model_Pistol");
+            pistolRoot.transform.SetParent(fpsArms.transform, false);
+            StripCol(CreateStyledBox("PistolSlide", pistolRoot.transform, new Vector3(0f, 0.02f, 0.05f), new Vector3(0.045f, 0.055f, 0.24f), mats.Gunmetal, "Untagged"));
+            StripCol(CreateStyledBox("PistolGrip", pistolRoot.transform, new Vector3(0f, -0.055f, -0.03f), new Vector3(0.04f, 0.11f, 0.06f), mats.CrateWood, "Untagged"));
+            pistolRoot.SetActive(false);
+
+            // 3. RPG-7 Heavy Launcher silhouette
+            var rpgRoot = new GameObject("Model_RPG7");
+            rpgRoot.transform.SetParent(fpsArms.transform, false);
+            var tube = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            tube.name = "RPG_Tube";
+            tube.transform.SetParent(rpgRoot.transform, false);
+            tube.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            tube.transform.localScale = new Vector3(0.11f, 0.55f, 0.11f);
+            StripCol(tube);
+            tube.GetComponent<Renderer>().sharedMaterial = mats.EnemyUniform;
+            StripCol(CreateStyledBox("RPG_Warhead", rpgRoot.transform, new Vector3(0f, 0f, 0.62f), new Vector3(0.13f, 0.13f, 0.24f), mats.SanaaTerracotta, "Untagged"));
+            rpgRoot.SetActive(false);
+
+            // 4. Traditional Yemeni Jambiya (Gold ornate hilt + curved steel blade)
+            var jambiyaRoot = new GameObject("Model_YemeniJambiya");
+            jambiyaRoot.transform.SetParent(fpsArms.transform, false);
+            StripCol(CreateStyledBox("JambiyaHiltGold", jambiyaRoot.transform, new Vector3(0f, -0.04f, 0f), new Vector3(0.045f, 0.12f, 0.045f), mats.JambiyaGold, "Untagged"));
+            var bladeLower = StripCol(CreateStyledBox("JambiyaBladeBase", jambiyaRoot.transform, new Vector3(0f, 0.06f, 0.05f), new Vector3(0.025f, 0.16f, 0.06f), mats.SanaaGypsumWhite, "Untagged"));
+            bladeLower.transform.localRotation = Quaternion.Euler(22f, 0f, 0f);
+            var bladeTip = StripCol(CreateStyledBox("JambiyaCurvedTip", jambiyaRoot.transform, new Vector3(0f, 0.15f, 0.14f), new Vector3(0.02f, 0.14f, 0.045f), mats.SanaaGypsumWhite, "Untagged"));
+            bladeTip.transform.localRotation = Quaternion.Euler(58f, 0f, 0f);
+            jambiyaRoot.SetActive(false);
+
+            var switcher = fpsArms.AddComponent<WeaponViewmodelSwitcher>();
+            var so = new SerializedObject(switcher);
+            so.FindProperty("rifleModel").objectReferenceValue = rifleRoot;
+            so.FindProperty("pistolModel").objectReferenceValue = pistolRoot;
+            so.FindProperty("rpgModel").objectReferenceValue = rpgRoot;
+            so.FindProperty("jambiyaModel").objectReferenceValue = jambiyaRoot;
+            so.ApplyModifiedPropertiesWithoutUndo();
 
             return fpsArms;
+        }
+
+        private static GameObject StripCol(GameObject go)
+        {
+            var col = go.GetComponent<Collider>();
+            if (col != null) Object.DestroyImmediate(col);
+            return go;
         }
 
         private static GameObject EnsureEnemyPrefab(in YemenMaterialPalette mats)

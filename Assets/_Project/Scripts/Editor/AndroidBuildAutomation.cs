@@ -94,15 +94,23 @@ namespace YemenTactical.Editor
             var gunsmithUi = canvasObj.AddComponent<GunsmithAndStoreUI>();
             MobileHudBuilder.SetRef(gunsmithUi, "weaponTurntableRoot", turntable.transform);
 
-            MobileHudBuilder.CreateTmpLabel("GameTitle", "YEMEN TACTICAL OPERATIONS", bg, new Vector2(0.5f, 1f), new Vector2(0, -70), new Vector2(900, 75), 48);
-            var summaryTxt = MobileHudBuilder.CreateTmpLabel("SelectedSummary", "Old Sana'a  •  Bright Daylight", bg, new Vector2(0.5f, 1f), new Vector2(0, -135), new Vector2(720, 48), 28);
+            MobileHudBuilder.CreateTmpLabel("GameTitle", "YEMEN TACTICAL OPERATIONS", bg, new Vector2(0.5f, 1f), new Vector2(0, -60), new Vector2(960, 70), 46);
+            var summaryTxt = MobileHudBuilder.CreateTmpLabel("SelectedSummary", "Old Sana'a  •  Bright Daylight", bg, new Vector2(0.5f, 1f), new Vector2(0, -120), new Vector2(760, 44), 26);
             MobileHudBuilder.SetRef(menuCtrl, "selectedSummaryText", summaryTxt);
+
+            // Game Mode Selector Row
+            string[] modeNames = { "CAMPAIGN", "SURVIVAL WAVES", "TEAM DEATHMATCH", "TRAINING RANGE" };
+            for (int m = 0; m < modeNames.Length; m++)
+            {
+                var btn = MobileHudBuilder.CreateClickButton($"Btn_Mode_{m}", modeNames[m], bg, new Vector2(0.5f, 0.5f), new Vector2(-465 + m * 310, 245), new Vector2(285, 76), new Color(0.16f, 0.42f, 0.34f, 0.92f));
+                UnityEventTools.AddIntPersistentListener(btn.onClick, menuCtrl.SelectMode, m);
+            }
 
             // City Selector Row (4 Yemeni Cities + Training)
             string[] cityNames = { "OLD SANA'A", "SHIBAM", "ADEN PORT", "TAIZ CASTLE", "TRAINING" };
             for (int i = 0; i < cityNames.Length; i++)
             {
-                var btn = MobileHudBuilder.CreateClickButton($"Btn_City_{i}", cityNames[i], bg, new Vector2(0.5f, 0.5f), new Vector2(-560 + i * 280, 140), new Vector2(250, 95), new Color(0.55f, 0.31f, 0.21f, 0.92f));
+                var btn = MobileHudBuilder.CreateClickButton($"Btn_City_{i}", cityNames[i], bg, new Vector2(0.5f, 0.5f), new Vector2(-560 + i * 280, 125), new Vector2(250, 88), new Color(0.55f, 0.31f, 0.21f, 0.92f));
                 UnityEventTools.AddIntPersistentListener(btn.onClick, menuCtrl.SelectCity, i);
             }
 
@@ -110,23 +118,29 @@ namespace YemenTactical.Editor
             string[] weatherNames = { "DAYLIGHT", "SUNSET", "SANDSTORM", "NIGHT (NVG)" };
             for (int i = 0; i < weatherNames.Length; i++)
             {
-                var btn = MobileHudBuilder.CreateClickButton($"Btn_Weather_{i}", weatherNames[i], bg, new Vector2(0.5f, 0.5f), new Vector2(-420 + i * 280, 10), new Vector2(250, 80), new Color(0.18f, 0.32f, 0.42f, 0.9f));
+                var btn = MobileHudBuilder.CreateClickButton($"Btn_Weather_{i}", weatherNames[i], bg, new Vector2(0.5f, 0.5f), new Vector2(-420 + i * 280, 5), new Vector2(250, 76), new Color(0.18f, 0.32f, 0.42f, 0.9f));
                 UnityEventTools.AddIntPersistentListener(btn.onClick, menuCtrl.SelectWeather, i);
             }
 
-            // Graphics Quality & FPS Selector Row
+            // Graphics Quality, FPS & Language Selector Row
             string[] gfxNames = { "LOW", "MEDIUM", "HIGH", "ULTRA" };
             for (int i = 0; i < gfxNames.Length; i++)
             {
-                var btn = MobileHudBuilder.CreateClickButton($"Btn_Gfx_{i}", gfxNames[i], bg, new Vector2(0.5f, 0.5f), new Vector2(-450 + i * 190, -110), new Vector2(170, 68), new Color(0.22f, 0.24f, 0.28f, 0.9f));
+                var btn = MobileHudBuilder.CreateClickButton($"Btn_Gfx_{i}", gfxNames[i], bg, new Vector2(0.5f, 0.5f), new Vector2(-570 + i * 180, -105), new Vector2(165, 66), new Color(0.22f, 0.24f, 0.28f, 0.9f));
                 UnityEventTools.AddIntPersistentListener(btn.onClick, menuCtrl.SetGraphicsQuality, i);
             }
 
-            var fps30Btn = MobileHudBuilder.CreateClickButton("Btn_30FPS", "30 FPS", bg, new Vector2(0.5f, 0.5f), new Vector2(310, -110), new Vector2(140, 68), new Color(0.22f, 0.36f, 0.28f, 0.9f));
+            var fps30Btn = MobileHudBuilder.CreateClickButton("Btn_30FPS", "30 FPS", bg, new Vector2(0.5f, 0.5f), new Vector2(160, -105), new Vector2(130, 66), new Color(0.22f, 0.36f, 0.28f, 0.9f));
             UnityEventTools.AddBoolPersistentListener(fps30Btn.onClick, menuCtrl.SetFrameRate60, false);
 
-            var fps60Btn = MobileHudBuilder.CreateClickButton("Btn_60FPS", "60 FPS", bg, new Vector2(0.5f, 0.5f), new Vector2(470, -110), new Vector2(140, 68), new Color(0.18f, 0.55f, 0.32f, 0.9f));
+            var fps60Btn = MobileHudBuilder.CreateClickButton("Btn_60FPS", "60 FPS", bg, new Vector2(0.5f, 0.5f), new Vector2(305, -105), new Vector2(130, 66), new Color(0.18f, 0.55f, 0.32f, 0.9f));
             UnityEventTools.AddBoolPersistentListener(fps60Btn.onClick, menuCtrl.SetFrameRate60, true);
+
+            var langArBtn = MobileHudBuilder.CreateClickButton("Btn_LangAr", "العربية", bg, new Vector2(0.5f, 0.5f), new Vector2(455, -105), new Vector2(135, 66), new Color(0.45f, 0.34f, 0.16f, 0.9f));
+            UnityEventTools.AddBoolPersistentListener(langArBtn.onClick, menuCtrl.SetLanguageArabic, true);
+
+            var langEnBtn = MobileHudBuilder.CreateClickButton("Btn_LangEn", "ENGLISH", bg, new Vector2(0.5f, 0.5f), new Vector2(605, -105), new Vector2(135, 66), new Color(0.28f, 0.32f, 0.42f, 0.9f));
+            UnityEventTools.AddBoolPersistentListener(langEnBtn.onClick, menuCtrl.SetLanguageArabic, false);
 
             // Big DEPLOY Button
             var deployBtn = MobileHudBuilder.CreateClickButton("Btn_Deploy", "DEPLOY TO COMBAT", bg, new Vector2(0.5f, 0f), new Vector2(0, 130), new Vector2(460, 110), new Color(0.82f, 0.24f, 0.16f, 0.98f));

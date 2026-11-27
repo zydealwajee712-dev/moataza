@@ -355,6 +355,8 @@ namespace YemenTactical.Editor
             MobileHudBuilder.SetRef(audioMgr, "calmOudLayer", oudSource);
 
             SurvivalWaveManager waveMgr = null;
+            CampaignMissionManager campMgr = null;
+            TeamDeathmatchManager tdmMgr = null;
             if (enemyPrefab != null && enemySpawnPoints != null && enemySpawnPoints.Length > 0)
             {
                 waveMgr = systems.AddComponent<SurvivalWaveManager>();
@@ -365,6 +367,21 @@ namespace YemenTactical.Editor
                 for (int i = 0; i < enemySpawnPoints.Length; i++)
                     spProp.GetArrayElementAtIndex(i).objectReferenceValue = enemySpawnPoints[i];
                 wSo.ApplyModifiedPropertiesWithoutUndo();
+
+                campMgr = systems.AddComponent<CampaignMissionManager>();
+                tdmMgr = systems.AddComponent<TeamDeathmatchManager>();
+                var tdmSo = new SerializedObject(tdmMgr);
+                tdmSo.FindProperty("hostileBotPrefab").objectReferenceValue = enemyPrefab;
+                var redProp = tdmSo.FindProperty("redSpawnPoints");
+                redProp.arraySize = enemySpawnPoints.Length;
+                for (int i = 0; i < enemySpawnPoints.Length; i++)
+                    redProp.GetArrayElementAtIndex(i).objectReferenceValue = enemySpawnPoints[i];
+                tdmSo.ApplyModifiedPropertiesWithoutUndo();
+
+                var modeBoot = systems.AddComponent<GameModeBootstrapper>();
+                MobileHudBuilder.SetRef(modeBoot, "survivalWaveManager", waveMgr);
+                MobileHudBuilder.SetRef(modeBoot, "campaignMissionManager", campMgr);
+                MobileHudBuilder.SetRef(modeBoot, "teamDeathmatchManager", tdmMgr);
             }
 
             var support = systems.AddComponent<TacticalSupportSystem>();
@@ -418,6 +435,14 @@ namespace YemenTactical.Editor
             var loadoutMgr = player.AddComponent<WeaponLoadoutManager>();
 
             MobileHudBuilder.SetRef(support, "playerHealth", playerHealth);
+            if (tdmMgr != null) MobileHudBuilder.SetRef(tdmMgr, "playerHealth", playerHealth);
+
+            var vmSwitcher = fpsViewmodel.GetComponent<WeaponViewmodelSwitcher>();
+            if (vmSwitcher != null)
+            {
+                MobileHudBuilder.SetRef(vmSwitcher, "loadoutManager", loadoutMgr);
+                MobileHudBuilder.SetRef(vmSwitcher, "weaponController", weaponCtrl);
+            }
 
             // Wire TacticalPlayerController
             MobileHudBuilder.SetRef(playerCtrl, "inputHub", inputHub);
@@ -463,8 +488,8 @@ namespace YemenTactical.Editor
                 slotsProp.GetArrayElementAtIndex(i).FindPropertyRelative("weapon").objectReferenceValue = starterSlots[i];
             loadSo.ApplyModifiedPropertiesWithoutUndo();
 
-            // Build complete wired Mobile Touch HUD Canvas!
-            MobileHudBuilder.BuildPlayableCombatHud(inputHub, playerHealth, weaponCtrl, waveMgr, player.transform);
+            // Build complete wired Mobile Touch HUD Canvas (including Shop & Pause/Settings)!
+            MobileHudBuilder.BuildPlayableCombatHud(inputHub, playerHealth, weaponCtrl, loadoutMgr, waveMgr, weather, player.transform);
         }
 
         private static void EnsureDir(string path)

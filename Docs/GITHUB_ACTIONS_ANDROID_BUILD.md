@@ -22,13 +22,15 @@
 
 ---
 
-## الخطوة 2: بناء وتحميل اللعبة (APK / AAB 64-bit)
+## الخطوة 2: بناء ونشر اللعبة تلقائياً في صفحة Releases (APK 64-bit)
 1. من تبويب **Actions** اختر:
-   **`Build Android 64-bit APK/AAB (ARM64-v8a | Android 8.0+ API 26+)`**
+   **`Build & Release Android 64-bit APK/AAB (ARM64-v8a | Android 8.0+ API 26+)`**
 2. اضغط **Run workflow** واختر:
-   - **`apk`** للتثبيت المباشر على أي هاتف Android 8.0+ (64-bit).
+   - **`apk`** (الافتراضي) لتجهيز ملف قابل للتثبيت المباشر على أي هاتف Android 8.0+ (64-bit).
    - **`aab`** للنشر الرسمي على Google Play.
+   - يمكنك ترك حقل `releaseTag` فارغاً ليتم ترقيم الإصدار تلقائياً (مثل `v0.1.5-arm64`).
 3. سيقوم الـ Workflow تلقائياً بـ:
    - تشغيل `AndroidBuildAutomation.BuildFromCi()` التي تولّد جميع أصول URP (Low/Medium/High/Ultra)، والأسلحة الثمانية (بما فيها RPG والجنبية اليمنية)، ومجسمات الأعداء والمركبة 4x4، ومشاهد المدن الأربع (**صنعاء القديمة، شبام، عدن، تعز**) + **ساحة التدريب** + **القائمة الرئيسية**، وعمل **Bake للـ NavMesh** وربط كامل أزرار اللمس.
    - التصدير بـ **IL2CPP + ARM64-v8a + API 26+ + Vulkan/OpenGL ES 3 + ASTC**.
-4. بعد اكتمال البناء، حمّل اللعبة من قسم **Artifacts** (`YemenTactical-Android-ARM64-API26-apk`) وثبّتها على هاتفك!
+   - **نشر ملف الـ APK مباشرة في صفحة [Releases](https://github.com/zydealwajee712-dev/moataza/releases)** بالمستودع + نسخة احتياطية في **Artifacts**.
+4. افتح صفحة **Releases** بالمستودع من هاتفك، حمّل ملف `.apk` وثبّته مباشرة!

@@ -1,4 +1,4 @@
-name: Build Android 64-bit APK/AAB (ARM64-v8a | Android 8.0+ API 26+)
+name: Build & Release Android 64-bit APK/AAB (ARM64-v8a | Android 8.0+ API 26+)
 
 on:
   push:
@@ -9,30 +9,37 @@ on:
   workflow_dispatch:
     inputs:
       buildFormat:
-        description: 'Output package format (apk for direct phone install, aab for Google Play)'
+        description: 'Output package format (apk for direct install in Releases, aab for Google Play)'
         required: true
         default: 'apk'
         type: choice
         options:
           - apk
           - aab
+      releaseTag:
+        description: 'Optional Release tag (e.g. v0.1.0). Leave empty for auto tag.'
+        required: false
+        default: ''
+        type: string
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
-  build-android-arm64:
-    name: Build 64-bit Android (ARM64-v8a | API 26+)
+  build-and-release-android-arm64:
+    name: Build & Publish 64-bit Android APK (ARM64-v8a | API 26+)
     runs-on: ubuntu-latest
     timeout-minutes: 60
 
     steps:
-      - name: Pre-flight Check & Build Format Resolution
+      - name: Pre-flight Check & Release Tag Resolution
         id: preflight
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
           INPUT_FORMAT: ${{ github.event.inputs.buildFormat }}
+          INPUT_TAG: ${{ github.event.inputs.releaseTag }}
+          RUN_NUM: ${{ github.run_number }}
         run: |
           FORMAT="${INPUT_FORMAT:-apk}"
           if [ "$FORMAT" = "aab" ]; then
@@ -40,8 +47,16 @@ jobs:
           else
             EXPORT_TYPE="androidPackage"
           fi
+
+          if [ -n "$INPUT_TAG" ]; then
+            TAG="$INPUT_TAG"
+          else
+            TAG="v0.1.${RUN_NUM}-arm64"
+          fi
+
           echo "format=$FORMAT" >> "$GITHUB_OUTPUT"
           echo "exportType=$EXPORT_TYPE" >> "$GITHUB_OUTPUT"
+          echo "releaseTag=$TAG" >> "$GITHUB_OUTPUT"
 
           if [ -z "$UNITY_LICENSE" ] && [ -z "$UNITY_SERIAL" ]; then
             echo "::warning::UNITY_LICENSE secret is not configured yet. Run 'Unity Free License Activation' workflow first (see Docs/GITHUB_ACTIONS_ANDROID_BUILD.md)."
@@ -101,10 +116,42 @@ jobs:
           androidTargetSdkVersion: AndroidApiLevel34
           androidSymbolType: public
 
-      - name: Upload 64-bit Android Artifact (APK/AAB)
+      - name: Collect Built APK/AAB Files for Release
+        if: steps.preflight.outputs.ready == 'true'
+        run: |
+          mkdir -p release_assets
+          find build -type f \( -name "*.apk" -o -name "*.aab" \) -exec cp -v {} release_assets/ \;
+          ls -lh release_assets/
+
+      - name: Upload 64-bit Android Artifact
         if: steps.preflight.outputs.ready == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: YemenTactical-Android-ARM64-API26-${{ steps.preflight.outputs.format }}
-          path: build/Android
+          path: release_assets/
           retention-days: 30
+
+      - name: Publish Installable APK/AAB to GitHub Releases
+        if: steps.preflight.outputs.ready == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.preflight.outputs.releaseTag }}
+          name: "Yemen Tactical Operations ${{ steps.preflight.outputs.releaseTag }} (Android 64-bit)"
+          draft: false
+          prerelease: false
+          files: |
+            release_assets/*.apk
+            release_assets/*.aab
+          body: |
+            ## Yemen Tactical Operations — Android 64-bit Build (`${{ steps.preflight.outputs.releaseTag }}`)
+
+            ### التثبيت على هاتف أندرويد | Android Installation
+            - **المعمارية:** 64-bit (`ARM64-v8a` | `IL2CPP` | `URP` | `ASTC`)
+            - **الحد الأدنى للنظام:** Android 8.0 (API 26) وما فوق
+            - **العمل بدون إنترنت:** اللعبة تعمل محلياً بالكامل (حفظ التقدم، الرتب، الأسلحة، والمهام محلياً على الجهاز)
+            - حمّل ملف `.apk` المرفق بالأسفل وثبّته مباشرة على هاتفك.
+
+            ### المحتوى المشمول في هذا الإصدار
+            - **4 مدن يمنية:** صنعاء القديمة، شبام حضرموت، عدن (كريتر والميناء)، تعز (قلعة القاهرة) + ساحة التدريب.
+            - **الأسلحة والعتاد:** AKM، قناصة، SMG، شوزن، LMG، مسدس، قاذف RPG-7، القنابل، و**الجنبية اليمنية**.
+            - **التحكم والجرافيكس:** تبديل FPS/TPS، واجهة لمسية قابلة للتخصيص، الجيروسكوب ويد التحكم Bluetooth، رؤية ليلية (NVG)، وإعدادات `Low / Medium / High / Ultra` + `30 / 60 FPS`.

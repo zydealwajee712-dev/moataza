@@ -25,7 +25,9 @@ namespace YemenTactical.Editor
             PlayerInputHub inputHub,
             PlayerHealth playerHealth,
             ModularWeaponController weaponCtrl,
+            WeaponLoadoutManager loadoutMgr,
             SurvivalWaveManager waveMgr,
+            WeatherTimeOfDayController weatherCtrl,
             Transform playerTransform)
         {
             var canvasObj = new GameObject("MobileCombatHUD_Canvas");
@@ -175,8 +177,93 @@ namespace YemenTactical.Editor
             SetRef(hudCtrl, "ammoText", ammoText);
             SetRef(hudCtrl, "waveCreditsText", waveText);
 
-            var menuBtn = CreateClickButton("Btn_MainMenu", "MENU", safeArea, new Vector2(0, 1), new Vector2(445, -90), new Vector2(110, 72), new Color(0.32f, 0.24f, 0.24f, 0.85f));
-            UnityEventTools.AddPersistentListener(menuBtn.onClick, hudCtrl.ReturnToMainMenu);
+            var menuBtn = CreateClickButton("Btn_MainMenu", "PAUSE", safeArea, new Vector2(0, 1), new Vector2(445, -90), new Vector2(120, 72), new Color(0.32f, 0.24f, 0.24f, 0.88f));
+
+            // HUD Layout Editor Overlay Bar (Save / Reset)
+            var hudEditBar = CreateRect("HudEditorPanel", safeArea, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0, -170), new Vector2(540, 82));
+            hudEditBar.gameObject.AddComponent<Image>().color = new Color(0.08f, 0.1f, 0.12f, 0.9f);
+            var saveHudBtn = CreateClickButton("Btn_SaveHud", "SAVE HUD", hudEditBar, new Vector2(0.5f, 0.5f), new Vector2(-120, 0), new Vector2(210, 62), new Color(0.18f, 0.58f, 0.32f, 0.95f));
+            UnityEventTools.AddPersistentListener(saveHudBtn.onClick, hudCtrl.SaveAllHudLayouts);
+            var resetHudBtn = CreateClickButton("Btn_ResetHud", "RESET HUD", hudEditBar, new Vector2(0.5f, 0.5f), new Vector2(120, 0), new Vector2(210, 62), new Color(0.68f, 0.24f, 0.2f, 0.95f));
+            UnityEventTools.AddPersistentListener(resetHudBtn.onClick, hudCtrl.ResetAllHudLayouts);
+            hudEditBar.gameObject.SetActive(false);
+            SetRef(hudCtrl, "hudEditorPanel", hudEditBar.gameObject);
+
+            // Pause & Live Settings Panel
+            var pausePanel = CreateRect("PauseSettingsPanel", safeArea, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(880, 600));
+            pausePanel.gameObject.AddComponent<Image>().color = new Color(0.06f, 0.08f, 0.1f, 0.94f);
+            var pauseUi = canvasObj.AddComponent<PauseAndSettingsUI>();
+            SetRef(pauseUi, "pausePanelRoot", pausePanel.gameObject);
+            SetRef(pauseUi, "inputHub", inputHub);
+            SetRef(pauseUi, "hudController", hudCtrl);
+            SetRef(pauseUi, "weatherController", weatherCtrl);
+            UnityEventTools.AddPersistentListener(menuBtn.onClick, pauseUi.TogglePauseMenu);
+
+            CreateTmpLabel("PauseTitle", "TACTICAL SETTINGS & PAUSE", pausePanel, new Vector2(0.5f, 1f), new Vector2(0, -45), new Vector2(680, 52), 34);
+            string[] gfxLabels = { "LOW", "MED", "HIGH", "ULTRA" };
+            for (int g = 0; g < 4; g++)
+            {
+                var gb = CreateClickButton($"Btn_PauseGfx_{g}", gfxLabels[g], pausePanel, new Vector2(0.5f, 0.5f), new Vector2(-270 + g * 180, 150), new Vector2(160, 68), new Color(0.22f, 0.26f, 0.32f, 0.95f));
+                UnityEventTools.AddIntPersistentListener(gb.onClick, pauseUi.SetGraphicsPreset, g);
+            }
+            var p30 = CreateClickButton("Btn_Pause30", "30 FPS", pausePanel, new Vector2(0.5f, 0.5f), new Vector2(-240, 55), new Vector2(190, 68), new Color(0.2f, 0.36f, 0.3f, 0.95f));
+            UnityEventTools.AddBoolPersistentListener(p30.onClick, pauseUi.SetFps60, false);
+            var p60 = CreateClickButton("Btn_Pause60", "60 FPS", pausePanel, new Vector2(0.5f, 0.5f), new Vector2(-20, 55), new Vector2(190, 68), new Color(0.18f, 0.54f, 0.34f, 0.95f));
+            UnityEventTools.AddBoolPersistentListener(p60.onClick, pauseUi.SetFps60, true);
+            var pWeather = CreateClickButton("Btn_PauseWeather", "CYCLE WEATHER", pausePanel, new Vector2(0.5f, 0.5f), new Vector2(220, 55), new Vector2(240, 68), new Color(0.52f, 0.34f, 0.18f, 0.95f));
+            UnityEventTools.AddPersistentListener(pWeather.onClick, pauseUi.CycleWeatherPreset);
+
+            var pAuto = CreateClickButton("Btn_PauseAutoFire", "AUTO-FIRE", pausePanel, new Vector2(0.5f, 0.5f), new Vector2(-270, -45), new Vector2(230, 68), new Color(0.26f, 0.32f, 0.42f, 0.95f));
+            UnityEventTools.AddPersistentListener(pAuto.onClick, pauseUi.ToggleAutoFire);
+            var pGyro = CreateClickButton("Btn_PauseGyro", "GYROSCOPE", pausePanel, new Vector2(0.5f, 0.5f), new Vector2(0, -45), new Vector2(230, 68), new Color(0.26f, 0.32f, 0.42f, 0.95f));
+            UnityEventTools.AddPersistentListener(pGyro.onClick, pauseUi.ToggleGyro);
+            var pLang = CreateClickButton("Btn_PauseLang", "AR / EN", pausePanel, new Vector2(0.5f, 0.5f), new Vector2(270, -45), new Vector2(230, 68), new Color(0.26f, 0.32f, 0.42f, 0.95f));
+            UnityEventTools.AddPersistentListener(pLang.onClick, pauseUi.ToggleArabicLanguage);
+
+            var pEditHud = CreateClickButton("Btn_PauseEditHud", "CUSTOMIZE HUD", pausePanel, new Vector2(0.5f, 0.5f), new Vector2(-240, -165), new Vector2(260, 74), new Color(0.68f, 0.48f, 0.16f, 0.95f));
+            UnityEventTools.AddPersistentListener(pEditHud.onClick, pauseUi.OpenHudLayoutEditor);
+            var pResume = CreateClickButton("Btn_PauseResume", "RESUME", pausePanel, new Vector2(0.5f, 0.5f), new Vector2(30, -165), new Vector2(220, 74), new Color(0.18f, 0.6f, 0.32f, 0.95f));
+            UnityEventTools.AddPersistentListener(pResume.onClick, pauseUi.ResumeGame);
+            var pExit = CreateClickButton("Btn_PauseExit", "MAIN MENU", pausePanel, new Vector2(0.5f, 0.5f), new Vector2(280, -165), new Vector2(220, 74), new Color(0.72f, 0.2f, 0.18f, 0.95f));
+            UnityEventTools.AddPersistentListener(pExit.onClick, pauseUi.ExitToMainMenu);
+            pausePanel.gameObject.SetActive(false);
+
+            // In-Match Survival Supply Shop Panel
+            if (waveMgr != null)
+            {
+                var shopBtn = CreateClickButton("Btn_SupplyShop", "SHOP", safeArea, new Vector2(0, 1), new Vector2(575, -90), new Vector2(115, 72), new Color(0.62f, 0.46f, 0.14f, 0.9f));
+                var shopPanel = CreateRect("SurvivalShopPanel", safeArea, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(780, 520));
+                shopPanel.gameObject.AddComponent<Image>().color = new Color(0.08f, 0.09f, 0.11f, 0.94f);
+                var shopStatus = CreateTmpLabel("ShopStatus", "TACTICAL SUPPLY", shopPanel, new Vector2(0.5f, 1f), new Vector2(0, -45), new Vector2(640, 48), 30);
+
+                var shopUi = canvasObj.AddComponent<SurvivalShopUI>();
+                SetRef(shopUi, "shopPanelRoot", shopPanel.gameObject);
+                SetRef(shopUi, "shopStatusText", shopStatus);
+                SetRef(shopUi, "waveManager", waveMgr);
+                SetRef(shopUi, "playerHealth", playerHealth);
+                SetRef(shopUi, "weaponController", weaponCtrl);
+                SetRef(shopUi, "loadoutManager", loadoutMgr);
+                SetRef(shopUi, "desertSniperWeapon", AssetDatabase.LoadAssetAtPath<WeaponDataSO>("Assets/_Project/Data/Weapons/Weapon_Sniper_Desert.asset"));
+                SetRef(shopUi, "lmgSupportWeapon", AssetDatabase.LoadAssetAtPath<WeaponDataSO>("Assets/_Project/Data/Weapons/Weapon_LMG_Support.asset"));
+                SetRef(shopUi, "suppressorAttachment", AssetDatabase.LoadAssetAtPath<WeaponAttachmentSO>("Assets/_Project/Data/Attachments/Att_Muzzle_Suppressor.asset"));
+                SetRef(shopUi, "acog4xAttachment", AssetDatabase.LoadAssetAtPath<WeaponAttachmentSO>("Assets/_Project/Data/Attachments/Att_Optic_4xACOG.asset"));
+
+                UnityEventTools.AddPersistentListener(shopBtn.onClick, shopUi.ToggleShop);
+
+                var bAmmo = CreateClickButton("Btn_BuyAmmo", "AMMO +120 ($100)", shopPanel, new Vector2(0.5f, 0.5f), new Vector2(-180, 105), new Vector2(320, 72), new Color(0.22f, 0.34f, 0.44f, 0.95f));
+                UnityEventTools.AddPersistentListener(bAmmo.onClick, shopUi.BuyAmmoRefill);
+                var bMed = CreateClickButton("Btn_BuyMed", "MEDKIT+ARMOR ($150)", shopPanel, new Vector2(0.5f, 0.5f), new Vector2(180, 105), new Vector2(320, 72), new Color(0.18f, 0.52f, 0.34f, 0.95f));
+                UnityEventTools.AddPersistentListener(bMed.onClick, shopUi.BuyMedkitAndArmor);
+                var bSniper = CreateClickButton("Btn_BuySniper", "DESERT SNIPER ($350)", shopPanel, new Vector2(0.5f, 0.5f), new Vector2(-180, 5), new Vector2(320, 72), new Color(0.55f, 0.34f, 0.18f, 0.95f));
+                UnityEventTools.AddPersistentListener(bSniper.onClick, shopUi.BuyDesertSniper);
+                var bLmg = CreateClickButton("Btn_BuyLmg", "LMG SUPPORT ($450)", shopPanel, new Vector2(0.5f, 0.5f), new Vector2(180, 5), new Vector2(320, 72), new Color(0.55f, 0.34f, 0.18f, 0.95f));
+                UnityEventTools.AddPersistentListener(bLmg.onClick, shopUi.BuyLmgSupport);
+                var bAtt = CreateClickButton("Btn_BuyGunsmith", "SUPPRESSOR+4X ($300)", shopPanel, new Vector2(0.5f, 0.5f), new Vector2(0, -95), new Vector2(400, 72), new Color(0.42f, 0.28f, 0.52f, 0.95f));
+                UnityEventTools.AddPersistentListener(bAtt.onClick, shopUi.BuySuppressorAndScope);
+                var bClose = CreateClickButton("Btn_CloseShop", "CLOSE", shopPanel, new Vector2(0.5f, 0.5f), new Vector2(0, -195), new Vector2(220, 68), new Color(0.66f, 0.22f, 0.18f, 0.95f));
+                UnityEventTools.AddPersistentListener(bClose.onClick, shopUi.ToggleShop);
+                shopPanel.gameObject.SetActive(false);
+            }
         }
 
         public static RectTransform CreateRect(string name, Transform parent, Vector2 anchorMin, Vector2 anchorMax, Vector2 anchoredPos, Vector2 sizeDelta)
