@@ -37,7 +37,16 @@
 
 ---
 
-## 4. Architecture & Assembly Map
+## 4. Creative Tactical Differentiators
+- **Destructible Yemeni Architecture (`DestructibleCoverObject`):** *Qamariya* stained-glass windows shatter audibly (alerting nearby squads) while mudbrick parapets and souq crates break under RPG/LMG fire, dynamically disabling linked `CoverPoint`s so AI bots abandon compromised cover.
+- **Micro-Recon Drone ("Desert Falcon" — `TacticalReconDrone` + `ReconTagSystem`):** Deployable scouting quadcopter to survey Old Sana'a rooftops, Shibam alleys, and sandstorm-obscured dunes while auto-tagging hostiles.
+- **Single-Pass Mobile NVG Shader (`NightVisionMobile.shader` + `NightVisionRenderFeature`):** Phosphor Green & White Phosphor night combat amplification optimized for Android 8.0+ ARM64 GPUs.
+- **Streak-Based Tactical Support (`TacticalSupportSystem`):** UAV Recon Sweep (3 kills), Smoke Curtain Barrage (5 kills), and Tactical Supply/Armor Drop (7 kills).
+- **Native Android 8.0+ Haptics (`MobileHapticsAndCombatFeedback`):** Uses `android.os.VibrationEffect.createOneShot` for crisp weapon-class feedback.
+
+---
+
+## 5. Architecture & Assembly Map
 - `Game.Core`: Interfaces (`IDamageable`, `IInteractable`), `CombatNoiseBus`, `LightweightObjectPool`, `SaveSystem`, `LocalizationManager`.
 - `Game.Input`: `PlayerInputHub` (Touch + Gyro + Bluetooth Gamepad + Auto-Fire), `CustomizableHudElement`, `VirtualJoystick`, `TouchLookPad`.
 - `Game.Player`: `TacticalPlayerController` (Stand/Crouch/Prone/Peek/Footsteps), `CameraPerspectiveController` (FPS/TPS + wall collision), `PlayerHealth`.
