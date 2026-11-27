@@ -27,27 +27,37 @@ jobs:
     timeout-minutes: 60
 
     steps:
-      - name: Check Unity License Secret
-        id: check_license
+      - name: Pre-flight Check & Build Format Resolution
+        id: preflight
         env:
-          HAS_LICENSE: ${{ secrets.UNITY_LICENSE != '' }}
-          HAS_SERIAL: ${{ secrets.UNITY_SERIAL != '' }}
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+          INPUT_FORMAT: ${{ github.event.inputs.buildFormat }}
         run: |
-          if [ "$HAS_LICENSE" != "true" ] && [ "$HAS_SERIAL" != "true" ]; then
-            echo "::warning::UNITY_LICENSE secret is not configured yet. Run 'Unity Free License Activation' workflow first (see Docs/GITHUB_ACTIONS_ANDROID_BUILD.md)."
-            echo "ready=false" >> $GITHUB_OUTPUT
+          FORMAT="${INPUT_FORMAT:-apk}"
+          if [ "$FORMAT" = "aab" ]; then
+            EXPORT_TYPE="androidAppBundle"
           else
-            echo "ready=true" >> $GITHUB_OUTPUT
+            EXPORT_TYPE="androidPackage"
+          fi
+          echo "format=$FORMAT" >> "$GITHUB_OUTPUT"
+          echo "exportType=$EXPORT_TYPE" >> "$GITHUB_OUTPUT"
+
+          if [ -z "$UNITY_LICENSE" ] && [ -z "$UNITY_SERIAL" ]; then
+            echo "::warning::UNITY_LICENSE secret is not configured yet. Run 'Unity Free License Activation' workflow first (see Docs/GITHUB_ACTIONS_ANDROID_BUILD.md)."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Checkout repository
-        if: steps.check_license.outputs.ready == 'true'
+        if: steps.preflight.outputs.ready == 'true'
         uses: actions/checkout@v4
         with:
           lfs: true
 
       - name: Cache Unity Library
-        if: steps.check_license.outputs.ready == 'true'
+        if: steps.preflight.outputs.ready == 'true'
         uses: actions/cache@v4
         with:
           path: Library
@@ -56,23 +66,28 @@ jobs:
             Library-Android-ARM64-
 
       - name: Decode Optional Android Release Keystore
-        if: steps.check_license.outputs.ready == 'true' && secrets.ANDROID_KEYSTORE_BASE64 != ''
+        if: steps.preflight.outputs.ready == 'true'
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
-          mkdir -p keys
-          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > keys/release.keystore
-          echo "ANDROID_KEYSTORE_PATH=$GITHUB_WORKSPACE/keys/release.keystore" >> $GITHUB_ENV
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            mkdir -p keys
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > keys/release.keystore
+            echo "ANDROID_KEYSTORE_PATH=$GITHUB_WORKSPACE/keys/release.keystore" >> "$GITHUB_ENV"
+            echo "Release keystore decoded."
+          else
+            echo "No release keystore secret provided; building with Android debug keystore."
+          fi
 
       - name: Build 64-bit Android (ARM64-v8a | IL2CPP | API 26+)
-        if: steps.check_license.outputs.ready == 'true'
+        if: steps.preflight.outputs.ready == 'true'
         uses: game-ci/unity-builder@v4
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
           UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
-          BUILD_FORMAT: ${{ github.event.inputs.buildFormat || 'apk' }}
+          BUILD_FORMAT: ${{ steps.preflight.outputs.format }}
           ANDROID_KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
           ANDROID_KEYALIAS_NAME: ${{ secrets.ANDROID_KEYALIAS_NAME }}
           ANDROID_KEYALIAS_PASS: ${{ secrets.ANDROID_KEYALIAS_PASS }}
@@ -81,15 +96,15 @@ jobs:
           unityVersion: 2022.3.42f1
           buildMethod: YemenTactical.Editor.AndroidBuildAutomation.BuildFromCi
           buildsPath: build
-          buildName: YemenTactical_ARM64_API26+
-          androidExportType: ${{ (github.event.inputs.buildFormat || 'apk') == 'aab' && 'androidAppBundle' || 'androidPackage' }}
+          buildName: YemenTactical_ARM64_API26
+          androidExportType: ${{ steps.preflight.outputs.exportType }}
           androidTargetSdkVersion: AndroidApiLevel34
           androidSymbolType: public
 
       - name: Upload 64-bit Android Artifact (APK/AAB)
-        if: steps.check_license.outputs.ready == 'true'
+        if: steps.preflight.outputs.ready == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: YemenTactical-Android-ARM64-API26-${{ github.event.inputs.buildFormat || 'apk' }}
+          name: YemenTactical-Android-ARM64-API26-${{ steps.preflight.outputs.format }}
           path: build/Android
           retention-days: 30

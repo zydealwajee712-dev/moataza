@@ -110,6 +110,9 @@ namespace YemenTactical.Editor
             var grenBtn = CreateClickButton("Btn_Grenade", "FRAG", safeArea, new Vector2(0, 0), new Vector2(530, 110), new Vector2(105, 80), new Color(0.68f, 0.36f, 0.14f, 0.85f));
             UnityEventTools.AddPersistentListener(grenBtn.onClick, inputHub.TriggerGrenade);
 
+            var useBtn = CreateClickButton("Btn_Interact", "USE", safeArea, new Vector2(0, 0), new Vector2(650, 110), new Vector2(105, 80), new Color(0.24f, 0.48f, 0.68f, 0.85f));
+            UnityEventTools.AddPersistentListener(useBtn.onClick, inputHub.TriggerInteract);
+
             // 4 Weapon Slot Switcher Bar (AR, Pistol, RPG, Yemeni Jambiya)
             string[] slotLabels = { "1: AR", "2: PISTOL", "3: RPG", "4: JAMBIYA" };
             for (int s = 0; s < 4; s++)
@@ -145,11 +148,15 @@ namespace YemenTactical.Editor
             var compassText = CreateTmpLabel("CompassHeading", "000° N", safeArea, new Vector2(0.5f, 1), new Vector2(0, -52), new Vector2(240, 50), 28);
             var minimapBox = CreateRect("MinimapBox", safeArea, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-125, -125), new Vector2(180, 180));
             minimapBox.gameObject.AddComponent<Image>().color = new Color(0.06f, 0.09f, 0.11f, 0.72f);
+            var blipTemplate = CreateRect("EnemyBlipTemplate", minimapBox, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(12, 12));
+            blipTemplate.gameObject.AddComponent<Image>().color = new Color(0.95f, 0.22f, 0.22f, 1f);
+            blipTemplate.gameObject.SetActive(false);
 
             var minimapCtrl = canvasObj.AddComponent<TacticalMinimapAndCompass>();
             SetRef(minimapCtrl, "playerTransform", playerTransform);
             SetRef(minimapCtrl, "compassHeadingText", compassText);
             SetRef(minimapCtrl, "minimapContainer", minimapBox);
+            SetRef(minimapCtrl, "enemyBlipPrefab", blipTemplate);
 
             // Vitals & Ammo Readout
             var healthSlider = CreateBarSlider("HealthBar", safeArea, new Vector2(0.5f, 0), new Vector2(-160, 140), new Vector2(260, 22), new Color(0.2f, 0.82f, 0.35f));
@@ -167,6 +174,9 @@ namespace YemenTactical.Editor
             SetRef(hudCtrl, "armorSlider", armorSlider);
             SetRef(hudCtrl, "ammoText", ammoText);
             SetRef(hudCtrl, "waveCreditsText", waveText);
+
+            var menuBtn = CreateClickButton("Btn_MainMenu", "MENU", safeArea, new Vector2(0, 1), new Vector2(445, -90), new Vector2(110, 72), new Color(0.32f, 0.24f, 0.24f, 0.85f));
+            UnityEventTools.AddPersistentListener(menuBtn.onClick, hudCtrl.ReturnToMainMenu);
         }
 
         public static RectTransform CreateRect(string name, Transform parent, Vector2 anchorMin, Vector2 anchorMax, Vector2 anchoredPos, Vector2 sizeDelta)

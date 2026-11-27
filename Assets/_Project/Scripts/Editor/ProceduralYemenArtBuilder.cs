@@ -7,6 +7,7 @@ using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using YemenTactical.AI;
 using YemenTactical.Audio;
+using YemenTactical.Graphics;
 using YemenTactical.Vehicles;
 using YemenTactical.Weapons;
 
@@ -57,25 +58,78 @@ namespace YemenTactical.Editor
             tagManager.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        public static UniversalRenderPipelineAsset[] EnsureUrpPipelineAssets()
+        public static UniversalRenderPipelineAsset[] EnsureUrpPipelineAssets(out NightVisionRenderFeature primaryNvgFeature)
         {
             EnsureDir("Assets/_Project/Settings/URP");
+            EnsureDir("Assets/_Project/Art/Shaders");
+
+            // Ensure Night Vision Material exists so Renderer Features can reference it
+            string nvgMatPath = "Assets/_Project/Art/Shaders/Mat_NightVisionMobile.mat";
+            Material nvgMat = AssetDatabase.LoadAssetAtPath<Material>(nvgMatPath);
+            if (nvgMat == null)
+            {
+                Shader nvgShader = Shader.Find("YemenTactical/URP/NightVisionMobile");
+                if (nvgShader != null)
+                {
+                    nvgMat = new Material(nvgShader);
+                    AssetDatabase.CreateAsset(nvgMat, nvgMatPath);
+                }
+            }
+
             string[] names = { "URP_Low", "URP_Medium", "URP_High", "URP_Ultra" };
             float[] renderScales = { 0.72f, 0.85f, 0.95f, 1.0f };
             float[] shadowDistances = { 28f, 45f, 70f, 100f };
             int[] msaa = { 1, 2, 2, 4 };
 
+            primaryNvgFeature = null;
             var assets = new UniversalRenderPipelineAsset[4];
             for (int i = 0; i < 4; i++)
             {
                 string path = $"Assets/_Project/Settings/URP/{names[i]}.asset";
+                string rendererPath = $"Assets/_Project/Settings/URP/{names[i]}_Renderer.asset";
                 var urp = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(path);
+                var rendererData = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(rendererPath);
+
+                if (rendererData == null)
+                {
+                    rendererData = ScriptableObject.CreateInstance<UniversalRendererData>();
+                    AssetDatabase.CreateAsset(rendererData, rendererPath);
+                }
+
+                // Attach NightVisionRenderFeature to the URP Renderer if missing
+                NightVisionRenderFeature nvg = null;
+                foreach (var f in rendererData.rendererFeatures)
+                {
+                    if (f is NightVisionRenderFeature existingNvg) { nvg = existingNvg; break; }
+                }
+                if (nvg == null)
+                {
+                    nvg = ScriptableObject.CreateInstance<NightVisionRenderFeature>();
+                    nvg.name = "NightVisionRenderFeature";
+                    nvg.SetActive(true); // Gated cleanly at runtime by NightVisionRenderFeature.GlobalNightVisionEnabled
+                    if (nvgMat != null)
+                    {
+                        var nvgSo = new SerializedObject(nvg);
+                        nvgSo.FindProperty("nightVisionMaterial").objectReferenceValue = nvgMat;
+                        nvgSo.ApplyModifiedPropertiesWithoutUndo();
+                    }
+                    AssetDatabase.AddObjectToAsset(nvg, rendererData);
+
+                    var rSo = new SerializedObject(rendererData);
+                    var featProp = rSo.FindProperty("m_RendererFeatures");
+                    if (featProp != null)
+                    {
+                        featProp.InsertArrayElementAtIndex(featProp.arraySize);
+                        featProp.GetArrayElementAtIndex(featProp.arraySize - 1).objectReferenceValue = nvg;
+                        rSo.ApplyModifiedPropertiesWithoutUndo();
+                    }
+                    EditorUtility.SetDirty(rendererData);
+                }
+
+                if (i == 1) primaryNvgFeature = nvg;
+
                 if (urp == null)
                 {
-                    var rendererData = ScriptableObject.CreateInstance<UniversalRendererData>();
-                    string rendererPath = $"Assets/_Project/Settings/URP/{names[i]}_Renderer.asset";
-                    AssetDatabase.CreateAsset(rendererData, rendererPath);
-
                     urp = UniversalRenderPipelineAsset.Create(rendererData);
                     urp.useSRPBatcher = true;
                     urp.renderScale = renderScales[i];
@@ -90,6 +144,11 @@ namespace YemenTactical.Editor
             GraphicsSettings.defaultRenderPipeline = assets[1]; // Default Medium
             QualitySettings.renderPipeline = assets[1];
             return assets;
+        }
+
+        public static UniversalRenderPipelineAsset[] EnsureUrpPipelineAssets()
+        {
+            return EnsureUrpPipelineAssets(out _);
         }
 
         public static YemenMaterialPalette EnsureMaterials()

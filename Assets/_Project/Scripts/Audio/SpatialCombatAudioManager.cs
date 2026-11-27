@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using YemenTactical.Core;
 
 namespace YemenTactical.Audio
 {
@@ -26,6 +27,24 @@ namespace YemenTactical.Audio
         [SerializeField] private float musicBlendSpeed = 1.5f;
 
         private float _targetCombatIntensity;
+
+        private void OnEnable()
+        {
+            CombatNoiseBus.OnNoiseEmitted += HandleCombatNoise;
+        }
+
+        private void OnDisable()
+        {
+            CombatNoiseBus.OnNoiseEmitted -= HandleCombatNoise;
+        }
+
+        private void HandleCombatNoise(Vector3 pos, float radius, NoiseType noiseType, GameObject instigator)
+        {
+            if (noiseType == NoiseType.Footstep)
+                PlayFootstep("Stone", pos, radius);
+            else if (noiseType == NoiseType.Gunfire || noiseType == NoiseType.Explosion)
+                SetCombatIntensity(1f);
+        }
 
         private void Start()
         {

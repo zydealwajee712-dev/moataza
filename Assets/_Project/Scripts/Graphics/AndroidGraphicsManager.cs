@@ -130,6 +130,7 @@ namespace YemenTactical.Graphics
         public void SetNightVision(bool active)
         {
             IsNightVisionActive = active;
+            NightVisionRenderFeature.GlobalNightVisionEnabled = active;
             if (nightVisionFeature != null)
                 nightVisionFeature.SetActive(active);
             OnNightVisionToggled?.Invoke(active);

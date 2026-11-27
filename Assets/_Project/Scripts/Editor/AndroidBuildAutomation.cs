@@ -219,10 +219,12 @@ namespace YemenTactical.Editor
             string ext = buildAppBundle ? "aab" : "apk";
             string outPath = !string.IsNullOrEmpty(overrideOutputPath)
                 ? overrideOutputPath
-                : Path.Combine("build/Android", $"YemenTactical_ARM64_API26+.{ext}");
+                : Path.Combine("build/Android", $"YemenTactical_ARM64_API26.{ext}");
 
-            if (Directory.Exists(outPath) || !outPath.EndsWith($".{ext}", StringComparison.OrdinalIgnoreCase))
-                outPath = Path.Combine(outPath, $"YemenTactical_ARM64_API26+.{ext}");
+            if (Directory.Exists(outPath))
+                outPath = Path.Combine(outPath, $"YemenTactical_ARM64_API26.{ext}");
+            else if (!outPath.EndsWith($".{ext}", StringComparison.OrdinalIgnoreCase))
+                outPath = $"{outPath}.{ext}";
 
             string dir = Path.GetDirectoryName(outPath);
             if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);

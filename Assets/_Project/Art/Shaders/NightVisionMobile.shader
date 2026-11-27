@@ -2,7 +2,6 @@ Shader "YemenTactical/URP/NightVisionMobile"
 {
     Properties
     {
-        _MainTex ("Source Texture", 2D) = "white" {}
         _PhosphorColor ("Phosphor Tint", Color) = (0.18, 1.0, 0.36, 1.0)
         _Brightness ("Gain Brightness", Range(1.0, 5.0)) = 2.6
         _NoiseIntensity ("Film Grain", Range(0.0, 0.35)) = 0.09
@@ -37,8 +36,8 @@ Shader "YemenTactical/URP/NightVisionMobile"
                 float2 uv : TEXCOORD0;
             };
 
-            TEXTURE2D(_BlitTexture);
-            SAMPLER(sampler_BlitTexture);
+            TEXTURE2D_X(_BlitTexture);
+            SAMPLER(sampler_LinearClamp);
 
             CBUFFER_START(UnityPerMaterial)
                 half4 _PhosphorColor;
@@ -51,8 +50,13 @@ Shader "YemenTactical/URP/NightVisionMobile"
             Varyings Vert(Attributes input)
             {
                 Varyings output;
-                output.positionHCS = GetFullScreenTriangleVertexPosition(input.vertexID);
-                output.uv = GetFullScreenTriangleTexCoord(input.vertexID);
+                float2 uv = float2((input.vertexID << 1) & 2, input.vertexID & 2);
+                output.positionHCS = float4(uv * 2.0 - 1.0, 0.0, 1.0);
+                #if UNITY_UV_STARTS_AT_TOP
+                output.uv = float2(uv.x, 1.0 - uv.y);
+                #else
+                output.uv = uv;
+                #endif
                 return output;
             }
 
@@ -65,17 +69,14 @@ Shader "YemenTactical/URP/NightVisionMobile"
 
             half4 Frag(Varyings input) : SV_Target
             {
-                half3 src = SAMPLE_TEXTURE2D(_BlitTexture, sampler_BlitTexture, input.uv).rgb;
+                half3 src = SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_LinearClamp, input.uv).rgb;
 
-                // Perceptual luminance boosted for night-vision amplification
                 half lum = dot(src, half3(0.299h, 0.587h, 0.114h));
-                half amplified = saturate(pow(lum * _Brightness, 0.82h));
+                half amplified = saturate(pow(max(lum * _Brightness, 0.0001h), 0.82h));
 
-                // Mobile-cheap grain + subtle scanlines
                 half grain = (Hash12(input.uv * 512.0 + _Time.y * 43.0) - 0.5h) * _NoiseIntensity;
                 half scan = sin(input.uv.y * _ScanlineDensity) * 0.025h;
 
-                // Tactical goggle circular vignette
                 float2 centered = (input.uv - 0.5) * 2.0;
                 half vignette = saturate(1.0h - dot(centered, centered) * _VignetteStrength * 0.45h);
 

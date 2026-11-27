@@ -84,7 +84,21 @@ namespace YemenTactical.Editor
             PlayerSettings.stripEngineCode = true;
 
             EditorUserBuildSettings.androidBuildSubtarget = MobileTextureSubtarget.ASTC;
-            Debug.Log("[Yemen Tactical] Applied Android 64-bit ARM64 / IL2CPP / API 26+ / Vulkan+GLES3 / ASTC settings.");
+
+            // Ensure Active Input Handling = Both (2) so New Input System (Touch UI, Gyro, Gamepad) works on Android
+            var playerSettingsAsset = AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/ProjectSettings.asset");
+            if (playerSettingsAsset != null && playerSettingsAsset.Length > 0)
+            {
+                var psSo = new SerializedObject(playerSettingsAsset[0]);
+                var inputProp = psSo.FindProperty("activeInputHandler");
+                if (inputProp != null)
+                {
+                    inputProp.intValue = 2; // Both (New Input System + Legacy fallback)
+                    psSo.ApplyModifiedPropertiesWithoutUndo();
+                }
+            }
+
+            Debug.Log("[Yemen Tactical] Applied Android 64-bit ARM64 / IL2CPP / API 26+ / Vulkan+GLES3 / ASTC / InputSystem settings.");
         }
 
         [MenuItem("Yemen Tactical/2. Generate Starter Arsenal, Gunsmith, Prefabs & NVG Material")]
@@ -324,6 +338,9 @@ namespace YemenTactical.Editor
             var urpArr = gfxSo.FindProperty("presetAssets");
             urpArr.arraySize = 4;
             for (int i = 0; i < 4; i++) urpArr.GetArrayElementAtIndex(i).objectReferenceValue = urpAssets[i];
+            ProceduralYemenArtBuilder.EnsureUrpPipelineAssets(out NightVisionRenderFeature nvgFeature);
+            if (nvgFeature != null)
+                gfxSo.FindProperty("nightVisionFeature").objectReferenceValue = nvgFeature;
             gfxSo.ApplyModifiedPropertiesWithoutUndo();
 
             var weather = systems.AddComponent<WeatherTimeOfDayController>();

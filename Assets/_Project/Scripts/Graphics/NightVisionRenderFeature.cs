@@ -7,14 +7,15 @@ namespace YemenTactical.Graphics
     public enum NightVisionPhosphorMode { ClassicGreen, WhitePhosphor }
 
     /// <summary>
-    /// Single-pass mobile-optimized URP Renderer Feature for Night Combat NVG goggles.
-    /// Assign to the URP Renderer asset and reference from AndroidGraphicsManager.
+    /// Single-pass mobile-optimized URP 14 Renderer Feature for Night Combat NVG goggles.
     /// </summary>
     public class NightVisionRenderFeature : ScriptableRendererFeature
     {
         [SerializeField] private Material nightVisionMaterial;
         [SerializeField] private NightVisionPhosphorMode phosphorMode = NightVisionPhosphorMode.ClassicGreen;
         [SerializeField] private RenderPassEvent passEvent = RenderPassEvent.BeforeRenderingPostProcessing;
+
+        public static bool GlobalNightVisionEnabled { get; set; }
 
         private NightVisionPass _pass;
 
@@ -25,7 +26,7 @@ namespace YemenTactical.Graphics
 
         public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData renderingData)
         {
-            if (nightVisionMaterial == null || renderingData.cameraData.isPreviewCamera) return;
+            if (!GlobalNightVisionEnabled || nightVisionMaterial == null || renderingData.cameraData.isPreviewCamera) return;
 
             Color tint = phosphorMode == NightVisionPhosphorMode.WhitePhosphor
                 ? new Color(0.76f, 0.90f, 1.0f, 1f)
@@ -33,6 +34,11 @@ namespace YemenTactical.Graphics
 
             nightVisionMaterial.SetColor("_PhosphorColor", tint);
             renderer.EnqueuePass(_pass);
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            _pass?.Dispose();
         }
 
         private class NightVisionPass : ScriptableRenderPass
@@ -51,20 +57,21 @@ namespace YemenTactical.Graphics
 
             public override void Execute(ScriptableRenderContext context, ref RenderingData renderingData)
             {
-                if (_material == null) return;
+                if (_material == null || _tempTarget == null) return;
                 CommandBuffer cmd = CommandBufferPool.Get("YemenTactical_NightVision");
                 RTHandle camTarget = renderingData.cameraData.renderer.cameraColorTargetHandle;
 
                 Blitter.BlitCameraTexture(cmd, camTarget, _tempTarget, _material, 0);
-                Blitter.BlitCameraTexture(cmd, _tempTarget, camTarget);
+                Blitter.BlitCameraTexture(cmd, _tempTarget, camTarget, 0f, false);
 
                 context.ExecuteCommandBuffer(cmd);
                 CommandBufferPool.Release(cmd);
             }
 
-            public override void OnCameraCleanup(CommandBuffer cmd)
+            public void Dispose()
             {
                 _tempTarget?.Release();
+                _tempTarget = null;
             }
         }
     }

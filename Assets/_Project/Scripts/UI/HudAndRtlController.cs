@@ -151,6 +151,11 @@ namespace YemenTactical.UI
             AndroidGraphicsManager.Instance?.ApplyFrameRateCap(is60Fps ? FrameRateCap.Fps60 : FrameRateCap.Fps30);
         }
 
+        public void ReturnToMainMenu()
+        {
+            AdditiveSceneLoader.Instance?.LoadSceneByName("01_MainMenu");
+        }
+
         private void HandleElementSelected(CustomizableHudElement element) => _selectedElement = element;
         private void UpdateHealth(float cur, float max) { if (healthSlider != null) healthSlider.value = cur / Mathf.Max(1f, max); }
         private void UpdateArmor(float cur, float max) { if (armorSlider != null) armorSlider.value = cur / Mathf.Max(1f, max); }
