@@ -3,6 +3,7 @@
   "rootNamespace": "YemenTactical.Weapons",
   "references": [
     "Game.Core",
+    "Game.Audio",
     "Game.Input",
     "Game.Player"
   ],

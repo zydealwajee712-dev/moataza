@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using YemenTactical.Audio;
 using YemenTactical.Core;
 using YemenTactical.Input;
 using YemenTactical.Player;
@@ -72,7 +73,13 @@ namespace YemenTactical.Weapons
             _effectiveNoiseRadius = data.noiseRadius;
             _effectiveMagCapacity = data.magazineCapacity;
             _isSuppressed = false;
-            _activeFireClip = data.fireClip;
+            _activeFireClip = data.fireClip != null
+                ? data.fireClip
+                : (data.weaponClass == WeaponClass.Melee
+                    ? ProceduralCombatAudioSynth.JambiyaSlash
+                    : (data.weaponClass == WeaponClass.SniperRifle
+                        ? ProceduralCombatAudioSynth.SniperShot
+                        : ProceduralCombatAudioSynth.RifleShot));
             float adsFov = data.adsFov;
 
             if (attachments != null)
@@ -86,9 +93,12 @@ namespace YemenTactical.Weapons
                     _effectiveSpreadMult *= att.spreadMultiplier;
                     _effectiveNoiseRadius *= att.noiseRadiusMultiplier;
                     _effectiveMagCapacity += att.extraMagazineCapacity;
-                    if (att.isSuppressed) _isSuppressed = true;
+                    if (att.isSuppressed)
+                    {
+                        _isSuppressed = true;
+                        _activeFireClip = att.suppressedFireClip != null ? att.suppressedFireClip : ProceduralCombatAudioSynth.SuppressedShot;
+                    }
                     if (att.adsFovOverride > 0f) adsFov = att.adsFovOverride;
-                    if (att.suppressedFireClip != null) _activeFireClip = att.suppressedFireClip;
 
                     MountAttachmentVisual(att);
                 }
@@ -317,8 +327,8 @@ namespace YemenTactical.Weapons
         {
             _isReloading = true;
             OnReloadStateChanged?.Invoke(true);
-            if (audioSource != null && weaponData.reloadClip != null)
-                audioSource.PlayOneShot(weaponData.reloadClip);
+            if (audioSource != null)
+                audioSource.PlayOneShot(weaponData.reloadClip != null ? weaponData.reloadClip : ProceduralCombatAudioSynth.ReloadClick);
 
             yield return new WaitForSeconds(weaponData.reloadDuration);
 

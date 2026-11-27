@@ -15,7 +15,8 @@
     "Game.Multiplayer",
     "Unity.RenderPipelines.Universal.Runtime",
     "Unity.AI.Navigation",
-    "Unity.TextMeshPro"
+    "Unity.TextMeshPro",
+    "Unity.InputSystem"
   ],
   "includePlatforms": [
     "Editor"

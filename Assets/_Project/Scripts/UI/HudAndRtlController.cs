@@ -17,6 +17,7 @@ namespace YemenTactical.UI
     public class HudAndRtlController : MonoBehaviour
     {
         [Header("Gameplay References")]
+        [SerializeField] private PlayerInputHub inputHub;
         [SerializeField] private PlayerHealth playerHealth;
         [SerializeField] private ModularWeaponController weaponController;
         [SerializeField] private SurvivalWaveManager waveManager;
@@ -84,6 +85,9 @@ namespace YemenTactical.UI
         {
             if (Screen.safeArea != _lastSafeArea)
                 ApplySafeArea();
+
+            if (inputHub != null && inputHub.Current.NightVisionTogglePressed)
+                AndroidGraphicsManager.Instance?.ToggleNightVision();
         }
 
         private void ApplySafeArea()

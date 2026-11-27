@@ -27,6 +27,20 @@ namespace YemenTactical.Audio
 
         private float _targetCombatIntensity;
 
+        private void Start()
+        {
+            if (fallbackFootstepClip == null)
+                fallbackFootstepClip = ProceduralCombatAudioSynth.FootstepStone;
+
+            if (calmOudLayer != null && calmOudLayer.clip == null)
+            {
+                calmOudLayer.clip = ProceduralCombatAudioSynth.OudAmbientLoop;
+                calmOudLayer.loop = true;
+                calmOudLayer.volume = 0.35f;
+                calmOudLayer.Play();
+            }
+        }
+
         public void SetCombatIntensity(float normalizedIntensity)
         {
             _targetCombatIntensity = Mathf.Clamp01(normalizedIntensity);

@@ -1,6 +1,7 @@
 using System;
 using UnityEngine;
 using UnityEngine.AI;
+using YemenTactical.Audio;
 using YemenTactical.Core;
 
 namespace YemenTactical.AI
@@ -286,8 +287,8 @@ namespace YemenTactical.AI
                 UnityEngine.Random.Range(-aimInaccuracyDegrees, aimInaccuracyDegrees),
                 UnityEngine.Random.Range(-aimInaccuracyDegrees, aimInaccuracyDegrees), 0f) * dir;
 
-            if (fireAudioSource != null && fireClip != null)
-                fireAudioSource.PlayOneShot(fireClip);
+            if (fireAudioSource != null)
+                fireAudioSource.PlayOneShot(fireClip != null ? fireClip : ProceduralCombatAudioSynth.RifleShot, 0.7f);
 
             if (Physics.Raycast(origin, dir, out RaycastHit hit, attackRange, visionMask))
             {

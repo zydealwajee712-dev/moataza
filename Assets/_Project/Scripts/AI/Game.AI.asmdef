@@ -3,6 +3,7 @@
   "rootNamespace": "YemenTactical.AI",
   "references": [
     "Game.Core",
+    "Game.Audio",
     "Unity.AI.Navigation"
   ],
   "includePlatforms": [],

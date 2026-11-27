@@ -1,0 +1,254 @@
+#if UNITY_EDITOR
+using TMPro;
+using UnityEditor;
+using UnityEditor.Events;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem.UI;
+using UnityEngine.UI;
+using YemenTactical.Graphics;
+using YemenTactical.Input;
+using YemenTactical.Modes;
+using YemenTactical.Player;
+using YemenTactical.UI;
+using YemenTactical.Weapons;
+
+namespace YemenTactical.Editor
+{
+    /// <summary>
+    /// Generates a complete, immediately playable Android Touch HUD Canvas wired via UnityEventTools
+    /// to PlayerInputHub, PlayerHealth, ModularWeaponController, SurvivalWaveManager, and HudAndRtlController.
+    /// </summary>
+    public static class MobileHudBuilder
+    {
+        public static void BuildPlayableCombatHud(
+            PlayerInputHub inputHub,
+            PlayerHealth playerHealth,
+            ModularWeaponController weaponCtrl,
+            SurvivalWaveManager waveMgr,
+            Transform playerTransform)
+        {
+            var canvasObj = new GameObject("MobileCombatHUD_Canvas");
+            var canvas = canvasObj.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            var scaler = canvasObj.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
+            scaler.matchWidthOrHeight = 0.5f;
+            canvasObj.AddComponent<GraphicRaycaster>();
+
+            if (Object.FindFirstObjectByType<EventSystem>() == null)
+            {
+                var es = new GameObject("EventSystem");
+                es.AddComponent<EventSystem>();
+                es.AddComponent<InputSystemUIInputModule>();
+            }
+
+            // Safe Area Container for notched Android 8+ phones
+            var safeArea = CreateRect("SafeAreaRoot", canvasObj.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+
+            // Right half touch look drag surface (behind right-side buttons)
+            var lookPadObj = CreateRect("TouchLookPad", safeArea, new Vector2(0.4f, 0f), Vector2.one, Vector2.zero, Vector2.zero);
+            var lookImg = lookPadObj.gameObject.AddComponent<Image>();
+            lookImg.color = new Color(0, 0, 0, 0);
+            var lookPad = lookPadObj.gameObject.AddComponent<TouchLookPad>();
+            SetRef(lookPad, "inputHub", inputHub);
+
+            // Left Virtual Joystick
+            var joyBg = CreateRect("VirtualJoystick_BG", safeArea, new Vector2(0, 0), new Vector2(0, 0), new Vector2(220, 220), new Vector2(230, 230));
+            joyBg.gameObject.AddComponent<Image>().color = new Color(0.1f, 0.1f, 0.12f, 0.42f);
+            joyBg.gameObject.AddComponent<CanvasGroup>();
+            var joyHud = joyBg.gameObject.AddComponent<CustomizableHudElement>();
+            SetString(joyHud, "controlId", "MoveJoystick");
+
+            var joyHandle = CreateRect("Handle", joyBg, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(96, 96));
+            joyHandle.gameObject.AddComponent<Image>().color = new Color(0.95f, 0.82f, 0.55f, 0.85f);
+
+            var joystick = joyBg.gameObject.AddComponent<VirtualJoystick>();
+            SetRef(joystick, "inputHub", inputHub);
+            SetRef(joystick, "background", joyBg);
+            SetRef(joystick, "handle", joyHandle);
+
+            // Combat Hold Buttons (Fire, Peek Left, Peek Right)
+            var fireBtn = CreateHoldButton("Btn_Fire", "FIRE", safeArea, new Vector2(1, 0), new Vector2(-200, 210), new Vector2(180, 180), new Color(0.84f, 0.22f, 0.18f, 0.88f));
+            UnityEventTools.AddBoolPersistentListener(fireBtn.onPressed, inputHub.SetTouchFire, true);
+            UnityEventTools.AddBoolPersistentListener(fireBtn.onReleased, inputHub.SetTouchFire, false);
+
+            var peekL = CreateHoldButton("Btn_PeekLeft", "L", safeArea, new Vector2(0, 0.5f), new Vector2(115, 80), new Vector2(95, 95), new Color(0.18f, 0.22f, 0.26f, 0.72f));
+            UnityEventTools.AddFloatPersistentListener(peekL.onPressed, inputHub.SetTouchPeek, -1f);
+            UnityEventTools.AddFloatPersistentListener(peekL.onReleased, inputHub.SetTouchPeek, 0f);
+
+            var peekR = CreateHoldButton("Btn_PeekRight", "R", safeArea, new Vector2(0, 0.5f), new Vector2(225, 80), new Vector2(95, 95), new Color(0.18f, 0.22f, 0.26f, 0.72f));
+            UnityEventTools.AddFloatPersistentListener(peekR.onPressed, inputHub.SetTouchPeek, 1f);
+            UnityEventTools.AddFloatPersistentListener(peekR.onReleased, inputHub.SetTouchPeek, 0f);
+
+            // Combat Action Click Buttons
+            var adsBtn = CreateClickButton("Btn_ADS", "ADS", safeArea, new Vector2(1, 0), new Vector2(-380, 320), new Vector2(120, 120), new Color(0.16f, 0.45f, 0.72f, 0.82f));
+            UnityEventTools.AddPersistentListener(adsBtn.onClick, inputHub.ToggleTouchAim);
+
+            var reloadBtn = CreateClickButton("Btn_Reload", "RELOAD", safeArea, new Vector2(1, 0), new Vector2(-385, 165), new Vector2(125, 95), new Color(0.22f, 0.24f, 0.28f, 0.8f));
+            UnityEventTools.AddPersistentListener(reloadBtn.onClick, inputHub.TriggerReload);
+
+            var crouchBtn = CreateClickButton("Btn_Crouch", "CROUCH", safeArea, new Vector2(1, 0), new Vector2(-530, 145), new Vector2(115, 85), new Color(0.22f, 0.24f, 0.28f, 0.78f));
+            UnityEventTools.AddPersistentListener(crouchBtn.onClick, inputHub.TriggerCrouch);
+
+            var proneBtn = CreateClickButton("Btn_Prone", "PRONE", safeArea, new Vector2(1, 0), new Vector2(-655, 145), new Vector2(110, 85), new Color(0.22f, 0.24f, 0.28f, 0.78f));
+            UnityEventTools.AddPersistentListener(proneBtn.onClick, inputHub.TriggerProne);
+
+            var jumpBtn = CreateClickButton("Btn_Jump", "JUMP", safeArea, new Vector2(1, 0), new Vector2(-175, 395), new Vector2(110, 90), new Color(0.22f, 0.24f, 0.28f, 0.78f));
+            UnityEventTools.AddPersistentListener(jumpBtn.onClick, inputHub.TriggerJump);
+
+            var camBtn = CreateClickButton("Btn_CamToggle", "FPS/TPS", safeArea, new Vector2(0, 1), new Vector2(150, -90), new Vector2(145, 72), new Color(0.72f, 0.52f, 0.18f, 0.85f));
+            UnityEventTools.AddPersistentListener(camBtn.onClick, inputHub.TriggerCameraSwitch);
+
+            var nvgBtn = CreateClickButton("Btn_NVG", "NVG", safeArea, new Vector2(0, 1), new Vector2(310, -90), new Vector2(110, 72), new Color(0.14f, 0.56f, 0.28f, 0.85f));
+            UnityEventTools.AddPersistentListener(nvgBtn.onClick, inputHub.TriggerNightVision);
+
+            var medBtn = CreateClickButton("Btn_Medkit", "MED", safeArea, new Vector2(0, 0), new Vector2(410, 110), new Vector2(105, 80), new Color(0.18f, 0.62f, 0.36f, 0.85f));
+            UnityEventTools.AddPersistentListener(medBtn.onClick, inputHub.TriggerMedkit);
+
+            var grenBtn = CreateClickButton("Btn_Grenade", "FRAG", safeArea, new Vector2(0, 0), new Vector2(530, 110), new Vector2(105, 80), new Color(0.68f, 0.36f, 0.14f, 0.85f));
+            UnityEventTools.AddPersistentListener(grenBtn.onClick, inputHub.TriggerGrenade);
+
+            // 4 Weapon Slot Switcher Bar (AR, Pistol, RPG, Yemeni Jambiya)
+            string[] slotLabels = { "1: AR", "2: PISTOL", "3: RPG", "4: JAMBIYA" };
+            for (int s = 0; s < 4; s++)
+            {
+                var slotBtn = CreateClickButton($"Btn_Slot_{s}", slotLabels[s], safeArea, new Vector2(0.5f, 0), new Vector2(-240 + s * 160, 75), new Vector2(148, 68), new Color(0.14f, 0.16f, 0.2f, 0.82f));
+                UnityEventTools.AddIntPersistentListener(slotBtn.onClick, inputHub.SelectWeaponSlot, s);
+            }
+
+            // Center Crosshair & Hitmarker + Damage Arc
+            var crosshair = CreateRect("Crosshair", safeArea, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(10, 10));
+            crosshair.gameObject.AddComponent<Image>().color = new Color(1, 1, 1, 0.85f);
+
+            var hitmarkerObj = CreateRect("Hitmarker", safeArea, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(36, 36));
+            var hitImg = hitmarkerObj.gameObject.AddComponent<Image>();
+            hitImg.color = Color.white;
+            hitImg.enabled = false;
+
+            var dmgPivot = CreateRect("DamageArcPivot", safeArea, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(220, 220));
+            var dmgGroup = dmgPivot.gameObject.AddComponent<CanvasGroup>();
+            dmgGroup.alpha = 0f;
+            var dmgTip = CreateRect("DamageArcTip", dmgPivot, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0, -10), new Vector2(46, 14));
+            dmgTip.gameObject.AddComponent<Image>().color = new Color(0.95f, 0.15f, 0.15f, 0.9f);
+
+            var feedback = canvasObj.AddComponent<HitmarkerAndDamageDirectionUI>();
+            SetRef(feedback, "weaponController", weaponCtrl);
+            SetRef(feedback, "playerHealth", playerHealth);
+            SetRef(feedback, "playerTransform", playerTransform);
+            SetRef(feedback, "hitmarkerImage", hitImg);
+            SetRef(feedback, "damageArcPivot", dmgPivot);
+            SetRef(feedback, "damageArcGroup", dmgGroup);
+
+            // Top Compass & Minimap
+            var compassText = CreateTmpLabel("CompassHeading", "000° N", safeArea, new Vector2(0.5f, 1), new Vector2(0, -52), new Vector2(240, 50), 28);
+            var minimapBox = CreateRect("MinimapBox", safeArea, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-125, -125), new Vector2(180, 180));
+            minimapBox.gameObject.AddComponent<Image>().color = new Color(0.06f, 0.09f, 0.11f, 0.72f);
+
+            var minimapCtrl = canvasObj.AddComponent<TacticalMinimapAndCompass>();
+            SetRef(minimapCtrl, "playerTransform", playerTransform);
+            SetRef(minimapCtrl, "compassHeadingText", compassText);
+            SetRef(minimapCtrl, "minimapContainer", minimapBox);
+
+            // Vitals & Ammo Readout
+            var healthSlider = CreateBarSlider("HealthBar", safeArea, new Vector2(0.5f, 0), new Vector2(-160, 140), new Vector2(260, 22), new Color(0.2f, 0.82f, 0.35f));
+            var armorSlider = CreateBarSlider("ArmorBar", safeArea, new Vector2(0.5f, 0), new Vector2(160, 140), new Vector2(260, 22), new Color(0.25f, 0.65f, 0.95f));
+            var ammoText = CreateTmpLabel("AmmoReadout", "30 / 150", safeArea, new Vector2(1, 0), new Vector2(-210, 65), new Vector2(240, 55), 34);
+            var waveText = CreateTmpLabel("WaveCreditsReadout", "W1  |  $250", safeArea, new Vector2(0.5f, 1), new Vector2(0, -100), new Vector2(280, 44), 24);
+
+            var hudCtrl = canvasObj.AddComponent<HudAndRtlController>();
+            SetRef(hudCtrl, "inputHub", inputHub);
+            SetRef(hudCtrl, "playerHealth", playerHealth);
+            SetRef(hudCtrl, "weaponController", weaponCtrl);
+            SetRef(hudCtrl, "waveManager", waveMgr);
+            SetRef(hudCtrl, "safeAreaRoot", safeArea);
+            SetRef(hudCtrl, "healthSlider", healthSlider);
+            SetRef(hudCtrl, "armorSlider", armorSlider);
+            SetRef(hudCtrl, "ammoText", ammoText);
+            SetRef(hudCtrl, "waveCreditsText", waveText);
+        }
+
+        public static RectTransform CreateRect(string name, Transform parent, Vector2 anchorMin, Vector2 anchorMax, Vector2 anchoredPos, Vector2 sizeDelta)
+        {
+            var go = new GameObject(name);
+            var rt = go.AddComponent<RectTransform>();
+            rt.SetParent(parent, false);
+            rt.anchorMin = anchorMin;
+            rt.anchorMax = anchorMax;
+            rt.anchoredPosition = anchoredPos;
+            rt.sizeDelta = sizeDelta;
+            return rt;
+        }
+
+        public static Button CreateClickButton(string name, string label, Transform parent, Vector2 anchor, Vector2 pos, Vector2 size, Color bgColor)
+        {
+            var rt = CreateRect(name, parent, anchor, anchor, pos, size);
+            rt.gameObject.AddComponent<Image>().color = bgColor;
+            rt.gameObject.AddComponent<CanvasGroup>();
+            var custom = rt.gameObject.AddComponent<CustomizableHudElement>();
+            SetString(custom, "controlId", name);
+
+            var btn = rt.gameObject.AddComponent<Button>();
+            CreateTmpLabel("Label", label, rt, new Vector2(0.5f, 0.5f), Vector2.zero, size, 22);
+            return btn;
+        }
+
+        public static PointerHoldButton CreateHoldButton(string name, string label, Transform parent, Vector2 anchor, Vector2 pos, Vector2 size, Color bgColor)
+        {
+            var rt = CreateRect(name, parent, anchor, anchor, pos, size);
+            rt.gameObject.AddComponent<Image>().color = bgColor;
+            rt.gameObject.AddComponent<CanvasGroup>();
+            var custom = rt.gameObject.AddComponent<CustomizableHudElement>();
+            SetString(custom, "controlId", name);
+
+            var hold = rt.gameObject.AddComponent<PointerHoldButton>();
+            CreateTmpLabel("Label", label, rt, new Vector2(0.5f, 0.5f), Vector2.zero, size, 26);
+            return hold;
+        }
+
+        public static TMP_Text CreateTmpLabel(string name, string text, Transform parent, Vector2 anchor, Vector2 pos, Vector2 size, float fontSize)
+        {
+            var rt = CreateRect(name, parent, anchor, anchor, pos, size);
+            var tmp = rt.gameObject.AddComponent<TextMeshProUGUI>();
+            tmp.text = text;
+            tmp.fontSize = fontSize;
+            tmp.alignment = TextAlignmentOptions.Center;
+            tmp.color = Color.white;
+            return tmp;
+        }
+
+        private static Slider CreateBarSlider(string name, Transform parent, Vector2 anchor, Vector2 pos, Vector2 size, Color fillColor)
+        {
+            var rt = CreateRect(name, parent, anchor, anchor, pos, size);
+            rt.gameObject.AddComponent<Image>().color = new Color(0.1f, 0.1f, 0.12f, 0.78f);
+            var fill = CreateRect("Fill", rt, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            fill.gameObject.AddComponent<Image>().color = fillColor;
+
+            var slider = rt.gameObject.AddComponent<Slider>();
+            slider.fillRect = fill;
+            slider.minValue = 0f;
+            slider.maxValue = 1f;
+            slider.value = 1f;
+            slider.interactable = false;
+            return slider;
+        }
+
+        public static void SetRef(Object target, string propName, Object value)
+        {
+            var so = new SerializedObject(target);
+            var prop = so.FindProperty(propName);
+            if (prop != null) prop.objectReferenceValue = value;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void SetString(Object target, string propName, string value)
+        {
+            var so = new SerializedObject(target);
+            var prop = so.FindProperty(propName);
+            if (prop != null) prop.stringValue = value;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+    }
+}
+#endif

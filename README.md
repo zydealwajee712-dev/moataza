@@ -22,16 +22,18 @@
 
 ---
 
+## البناء السحابي المباشر عبر GitHub Actions (بدون تثبيت Unity)
+راجع الدليل الكامل: **[دليل البناء السحابي لتطبيق Android 64-bit](Docs/GITHUB_ACTIONS_ANDROID_BUILD.md)** لتشغيل Workflow البناء وتحميل ملف `APK` أو `AAB` (64-bit ARM64 / Android 8.0+) مباشرة من تبويب **Actions**.
+
+---
+
 ## التشغيل السريع في Unity | Quick Start in Unity Editor
 
-1. ثبّت **Unity Hub** ونسخة **Unity 2022.3 LTS** (مثل `2022.3.42f1` أو **Unity 6**) مع إضافة **Android Build Support (Android SDK, NDK, OpenJDK)**.
+1. ثبّت **Unity Hub** ونسخة **Unity 2022.3 LTS** (`2022.3.42f1`) مع إضافة **Android Build Support (Android SDK, NDK, OpenJDK)**.
 2. افتح هذا المجلد (`moataza`) عبر Unity Hub وانتظر تحميل حزم `Packages/manifest.json`.
-3. من الشريط العلوي في Unity، اضغط بالترتيب على قائمة **`Yemen Tactical`**:
-   - **`1. Apply Android 64-bit (ARM64, API 26+, IL2CPP) Settings`** — يضبط تلقائياً جميع إعدادات أندرويد 64-بت.
-   - **`2. Generate Starter Arsenal, Gunsmith, Enemy Prefab & NVG Material`** — ينشئ جميع الأسلحة (بما فيها الجنبية وRPG)، الإضافات، مهام المدن الأربع، Prefab العدو، ومادة الرؤية الليلية.
-   - **`3. Build All 4 Yemeni City Blockouts + Training Ground`** — يبني مشاهد المدن اليمنية الأربع + ساحة التدريب جاهزة للاختبار.
-   - **`4. Build Main Menu & Gunsmith Armory Scene + Sync Build Settings`** — يبني مشهد القائمة الرئيسية ومنصة الـ Gunsmith ثلاثية الأبعاد ويضيف جميع المشاهد تلقائياً إلى Build Settings.
-4. افتح نافذة `AI → Navigation` وقم بـ **Bake** للـ NavMesh، ثم صدّر مباشرة عبر **`Yemen Tactical → Build → Build Android 64-bit APK (ARM64)`** أو **`AAB (Google Play)`**.
+3. من الشريط العلوي في Unity، اضغط بضغطة واحدة:
+   - **`Yemen Tactical → 0. Prepare COMPLETE Playable Project (One-Click Full Setup)`** — يضبط إعدادات 64-بت، ينشئ أصول URP والأسلحة والمركبة والأعداء، يبني المدن اليمنية الأربع وساحة التدريب والقائمة الرئيسية مع ربط واجهة اللمس وBake للـ NavMesh تلقائياً.
+4. صدّر مباشرة عبر **`Yemen Tactical → Build → Build Android 64-bit APK (ARM64)`** أو **`AAB (Google Play)`**.
 
 ---
 

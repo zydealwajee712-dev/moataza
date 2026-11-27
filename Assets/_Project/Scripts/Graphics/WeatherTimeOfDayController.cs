@@ -1,4 +1,5 @@
 using UnityEngine;
+using YemenTactical.Core;
 
 namespace YemenTactical.Graphics
 {
@@ -15,12 +16,17 @@ namespace YemenTactical.Graphics
         [SerializeField] private ParticleSystem blowingSandParticles;
         [SerializeField] private AudioSource ambientWindSource;
         [SerializeField] private EnvironmentWeatherPreset initialPreset = EnvironmentWeatherPreset.BrightDaylight;
+        [SerializeField] private bool useMatchSessionWeather = true;
 
         public EnvironmentWeatherPreset CurrentPreset { get; private set; }
 
         private void Start()
         {
-            ApplyPreset(initialPreset);
+            if (sunLight == null) sunLight = FindFirstObjectByType<Light>();
+            EnvironmentWeatherPreset chosen = useMatchSessionWeather
+                ? (EnvironmentWeatherPreset)MatchSessionConfig.Weather
+                : initialPreset;
+            ApplyPreset(chosen);
         }
 
         public void ApplyPreset(EnvironmentWeatherPreset preset)
