@@ -1,0 +1,13 @@
+{
+  "name": "Game.AI",
+  "rootNamespace": "YemenTactical.AI",
+  "references": [
+    "Game.Core",
+    "Unity.AI.Navigation"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "autoReferenced": true
+}

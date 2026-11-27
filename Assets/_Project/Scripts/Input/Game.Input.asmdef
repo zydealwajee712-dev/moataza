@@ -1,0 +1,13 @@
+{
+  "name": "Game.Input",
+  "rootNamespace": "YemenTactical.Input",
+  "references": [
+    "Game.Core",
+    "Unity.InputSystem"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "autoReferenced": true
+}

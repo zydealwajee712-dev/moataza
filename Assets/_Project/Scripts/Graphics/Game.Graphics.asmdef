@@ -1,0 +1,14 @@
+{
+  "name": "Game.Graphics",
+  "rootNamespace": "YemenTactical.Graphics",
+  "references": [
+    "Game.Core",
+    "Unity.RenderPipelines.Core.Runtime",
+    "Unity.RenderPipelines.Universal.Runtime"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "autoReferenced": true
+}

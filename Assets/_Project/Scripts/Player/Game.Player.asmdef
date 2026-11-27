@@ -1,0 +1,13 @@
+{
+  "name": "Game.Player",
+  "rootNamespace": "YemenTactical.Player",
+  "references": [
+    "Game.Core",
+    "Game.Input"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "autoReferenced": true
+}

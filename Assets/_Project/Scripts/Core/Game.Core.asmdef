@@ -1,0 +1,10 @@
+{
+  "name": "Game.Core",
+  "rootNamespace": "YemenTactical.Core",
+  "references": [],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "autoReferenced": true
+}

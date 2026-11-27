@@ -1,0 +1,15 @@
+{
+  "name": "Game.Modes",
+  "rootNamespace": "YemenTactical.Modes",
+  "references": [
+    "Game.Core",
+    "Game.AI",
+    "Game.Player",
+    "Game.Graphics"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "autoReferenced": true
+}

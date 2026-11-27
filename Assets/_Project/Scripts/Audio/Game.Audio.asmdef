@@ -1,0 +1,12 @@
+{
+  "name": "Game.Audio",
+  "rootNamespace": "YemenTactical.Audio",
+  "references": [
+    "Game.Core"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "autoReferenced": true
+}

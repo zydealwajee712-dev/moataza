@@ -1,0 +1,25 @@
+{
+  "name": "Game.Editor",
+  "rootNamespace": "YemenTactical.Editor",
+  "references": [
+    "Game.Core",
+    "Game.Graphics",
+    "Game.Input",
+    "Game.Audio",
+    "Game.Player",
+    "Game.Weapons",
+    "Game.AI",
+    "Game.Vehicles",
+    "Game.Modes",
+    "Game.UI",
+    "Unity.RenderPipelines.Universal.Runtime",
+    "Unity.AI.Navigation"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "autoReferenced": true
+}

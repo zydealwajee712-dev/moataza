@@ -1,0 +1,18 @@
+{
+  "name": "Game.UI",
+  "rootNamespace": "YemenTactical.UI",
+  "references": [
+    "Game.Core",
+    "Game.Input",
+    "Game.Player",
+    "Game.Weapons",
+    "Game.Graphics",
+    "Game.Modes",
+    "Unity.TextMeshPro"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "autoReferenced": true
+}
