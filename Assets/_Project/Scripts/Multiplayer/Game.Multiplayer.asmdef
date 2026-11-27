@@ -1,0 +1,14 @@
+{
+  "name": "Game.Multiplayer",
+  "rootNamespace": "YemenTactical.Multiplayer",
+  "references": [
+    "Game.Core",
+    "Game.Player",
+    "Unity.Netcode.Runtime"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "autoReferenced": true
+}

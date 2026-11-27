@@ -12,8 +12,10 @@
     "Game.Vehicles",
     "Game.Modes",
     "Game.UI",
+    "Game.Multiplayer",
     "Unity.RenderPipelines.Universal.Runtime",
-    "Unity.AI.Navigation"
+    "Unity.AI.Navigation",
+    "Unity.TextMeshPro"
   ],
   "includePlatforms": [
     "Editor"

@@ -30,7 +30,8 @@
    - **`1. Apply Android 64-bit (ARM64, API 26+, IL2CPP) Settings`** — يضبط تلقائياً جميع إعدادات أندرويد 64-بت.
    - **`2. Generate Starter Arsenal, Gunsmith, Enemy Prefab & NVG Material`** — ينشئ جميع الأسلحة (بما فيها الجنبية وRPG)، الإضافات، مهام المدن الأربع، Prefab العدو، ومادة الرؤية الليلية.
    - **`3. Build All 4 Yemeni City Blockouts + Training Ground`** — يبني مشاهد المدن اليمنية الأربع + ساحة التدريب جاهزة للاختبار.
-4. افتح نافذة `AI → Navigation` وقم بـ **Bake** للـ NavMesh، ثم اضغط **Play** أو صدّر ملف `.apk`/`.aab`.
+   - **`4. Build Main Menu & Gunsmith Armory Scene + Sync Build Settings`** — يبني مشهد القائمة الرئيسية ومنصة الـ Gunsmith ثلاثية الأبعاد ويضيف جميع المشاهد تلقائياً إلى Build Settings.
+4. افتح نافذة `AI → Navigation` وقم بـ **Bake** للـ NavMesh، ثم صدّر مباشرة عبر **`Yemen Tactical → Build → Build Android 64-bit APK (ARM64)`** أو **`AAB (Google Play)`**.
 
 ---
 
