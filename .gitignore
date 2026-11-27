@@ -51,10 +51,12 @@ sysinfo.txt
 *.unitypackage
 *.app
 
-# Signing keys (NEVER commit keystores or passwords)
+# Signing keys & Unity license files (NEVER commit keystores, passwords, or .ulf)
 *.keystore
 *.jks
 keystore.properties
+*.alf
+*.ulf
 
 # OS generated
 .DS_Store
